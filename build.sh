@@ -1,12 +1,15 @@
 #!/bin/sh
-# Builds the app, installs it to ~/Applications and starts it.
+# Builds the app, installs it to ~/Applications and starts it. With --dmg it only writes the disk image for a release to dist.
 set -e
 cd "$(dirname "$0")"
-swift build -c release
+version=0.1.0
+swift build -c release -Xswiftc -gnone
 app="dist/Claude Usage Bar.app"
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp .build/release/ClaudeUsageBar "$app/Contents/MacOS/"
-cat > "$app/Contents/Info.plist" <<'P'
+strip -x "$app/Contents/MacOS/ClaudeUsageBar"
+cp statusline.sh "$app/Contents/Resources/"
+cat > "$app/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -14,7 +17,7 @@ cat > "$app/Contents/Info.plist" <<'P'
   <key>CFBundleName</key><string>Claude Usage Bar</string>
   <key>CFBundleExecutable</key><string>ClaudeUsageBar</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>CFBundleDevelopmentRegion</key><string>de</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
@@ -22,6 +25,15 @@ cat > "$app/Contents/Info.plist" <<'P'
 </dict></plist>
 P
 codesign --force --sign - "$app"
+if [ "$1" = --dmg ]; then
+  stage=$(mktemp -d)
+  ditto "$app" "$stage/Claude Usage Bar.app"
+  ln -s /Applications "$stage/Applications"
+  dmg="Claude-Usage-Bar-$version-arm64.dmg"
+  hdiutil create -quiet -ov -volname "Claude Usage Bar" -srcfolder "$stage" -format UDZO "dist/$dmg"
+  (cd dist && shasum -a 256 "$dmg" > "$dmg.sha256")
+  exit
+fi
 pkill -x ClaudeUsageBar || true
 mkdir -p "$HOME/Applications"
 ditto "$app" "$HOME/Applications/Claude Usage Bar.app"

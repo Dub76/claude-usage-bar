@@ -41,7 +41,7 @@ struct PanelView: View {
                 Text("Stand: \(limits.updated.formatted(.relative(presentation: .named).locale(german)))")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
-                Text("Noch keine Werte. Sie kommen mit der nächsten Antwort in Claude Code.")
+                Text("Noch keine Werte. Ist die Statuszeile eingerichtet (siehe README), kommen sie mit der nächsten Antwort in Claude Code.")
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
