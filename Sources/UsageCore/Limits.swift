@@ -10,15 +10,15 @@ public struct Limits: Decodable, Equatable, Sendable {
             (self.usedPercentage, self.resetsAt) = (usedPercentage, resetsAt)
         }
 
-        public var reset: Date { Date(timeIntervalSince1970: resetsAt) }
+        public var reset: Date { plausibleDate(resetsAt) }
         /// 0 once the window has been reset, even if Claude Code has not reported since.
-        public func percent(at now: Date) -> Double { now >= reset ? 0 : usedPercentage }
+        public func percent(at now: Date) -> Double { now >= reset ? 0 : min(max(usedPercentage, 0), 100) }
     }
 
     public let fiveHour: Window?
     public let sevenDay: Window?
     let updatedAt: Double
-    public var updated: Date { Date(timeIntervalSince1970: updatedAt) }
+    public var updated: Date { plausibleDate(updatedAt) }
 
     public init(fiveHour: Window?, sevenDay: Window?, updatedAt: Double) {
         (self.fiveHour, self.sevenDay, self.updatedAt) = (fiveHour, sevenDay, updatedAt)
@@ -37,6 +37,9 @@ public struct Limits: Decodable, Equatable, Sendable {
         [fiveHour, sevenDay].compactMap { $0?.percent(at: now) }.max()
     }
 }
+
+/// A damaged file must not end the app: dates outside 1970 to 2096 cannot be formatted safely.
+private func plausibleDate(_ seconds: Double) -> Date { Date(timeIntervalSince1970: min(max(seconds, 0), 4_000_000_000)) }
 
 public enum Level: Sendable {
     case calm, elevated, critical

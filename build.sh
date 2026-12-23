@@ -2,13 +2,13 @@
 # Builds the app, installs it to ~/Applications and starts it. With --dmg it only writes the disk image for a release to dist.
 set -e
 cd "$(dirname "$0")"
-version=0.1.0
+version=0.1.1
 swift build -c release -Xswiftc -gnone
 app="dist/Claude Usage Bar.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp .build/release/ClaudeUsageBar "$app/Contents/MacOS/"
 strip -x "$app/Contents/MacOS/ClaudeUsageBar"
-cp statusline.sh "$app/Contents/Resources/"
+cp statusline.sh LICENSE "$app/Contents/Resources/"
 cat > "$app/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -18,13 +18,13 @@ cat > "$app/Contents/Info.plist" <<P
   <key>CFBundleExecutable</key><string>ClaudeUsageBar</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>CFBundleDevelopmentRegion</key><string>de</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
 </dict></plist>
 P
-codesign --force --sign - "$app"
+codesign --force --options runtime --sign - "$app"
 if [ "$1" = --dmg ]; then
   stage=$(mktemp -d)
   ditto "$app" "$stage/Claude Usage Bar.app"

@@ -111,9 +111,12 @@ public actor UsageLog {
             records["\(id) \(entry.requestId ?? "")"] = Record(
                 date: date,
                 project: entry.cwd.map { ($0 as NSString).lastPathComponent } ?? "–",
-                tokens: Tokens(input: usage.input_tokens ?? 0, output: usage.output_tokens ?? 0,
-                               cacheRead: usage.cache_read_input_tokens ?? 0, cacheWrite: usage.cache_creation_input_tokens ?? 0)
+                tokens: Tokens(input: plausible(usage.input_tokens), output: plausible(usage.output_tokens),
+                               cacheRead: plausible(usage.cache_read_input_tokens), cacheWrite: plausible(usage.cache_creation_input_tokens))
             )
         }
     }
+
+    /// Keeps a damaged log from overflowing the sums, which would end the app.
+    private func plausible(_ count: Int?) -> Int { min(max(count ?? 0, 0), 1_000_000_000_000) }
 }

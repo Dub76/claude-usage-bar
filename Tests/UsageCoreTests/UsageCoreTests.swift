@@ -59,6 +59,18 @@ private func makeFolder() throws -> URL {
     #expect(Limits.load(from: file)?.highestPercent(at: now) == nil)
 }
 
+@Test func damagedValuesStayInRange() async throws {
+    let root = try makeFolder()
+    let text = line("a", "2026-12-23T10:00:00.000Z", output: .max) + line("b", "2026-12-23T10:00:00.000Z", output: .max)
+        + line("c", "2026-12-23T10:00:00.000Z", output: -5)
+    try Data(text.utf8).write(to: root.appending(path: "project/s.jsonl"))
+    #expect(await UsageLog(root: root, calendar: berlin).refresh(now: now).today.output == 2_000_000_000_000)
+
+    let huge = Limits(fiveHour: .init(usedPercentage: 1e300, resetsAt: 1e300), sevenDay: .init(usedPercentage: -1e300, resetsAt: 1e300), updatedAt: -1e300)
+    #expect(huge.fiveHour?.percent(at: now) == 100 && huge.sevenDay?.percent(at: now) == 0)
+    #expect(huge.fiveHour?.reset == Date(timeIntervalSince1970: 4_000_000_000) && huge.updated == Date(timeIntervalSince1970: 0))
+}
+
 @Test func levelsAndCounts() {
     #expect(Level(percent: 59.9) == .calm && Level(percent: 60) == .elevated && Level(percent: 85) == .critical)
     #expect([950, 1000, 239_477, 999_600, 78_212_561].map(shortCount) == ["950", "1 Tsd.", "239 Tsd.", "1 Mio.", "78,2 Mio."])
