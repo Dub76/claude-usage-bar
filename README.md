@@ -40,4 +40,4 @@ swift test     # Tests
 USAGE_SNAPSHOT=<Ordner> .build/release/ClaudeUsageBar   # Fenster als Bilder mit Beispieldaten
 ```
 
-Inoffizielles Projekt, keine Verbindung zu Anthropic.
+Lizenz: [MIT](LICENSE). Inoffizielles Projekt, keine Verbindung zu Anthropic.
