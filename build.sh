@@ -13,7 +13,7 @@ cat > "$app/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleIdentifier</key><string>de.r3d42.ClaudeUsageBar</string>
+  <key>CFBundleIdentifier</key><string>io.github.dub76.claude-usage-bar</string>
   <key>CFBundleName</key><string>Claude Usage Bar</string>
   <key>CFBundleExecutable</key><string>ClaudeUsageBar</string>
   <key>CFBundlePackageType</key><string>APPL</string>
