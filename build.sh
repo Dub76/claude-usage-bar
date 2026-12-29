@@ -2,7 +2,7 @@
 # Builds the app, installs it to ~/Applications and starts it. With --dmg it only writes the disk image for a release to dist.
 set -e
 cd "$(dirname "$0")"
-version=0.1.1
+version=0.1.2
 swift build -c release -Xswiftc -gnone
 app="dist/Claude Usage Bar.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -25,7 +25,7 @@ cat > "$app/Contents/Info.plist" <<P
   <key>CFBundleIconName</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleVersion</key><string>3</string>
   <key>CFBundleDevelopmentRegion</key><string>de</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
