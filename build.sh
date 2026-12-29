@@ -8,6 +8,8 @@ app="dist/Claude Usage Bar.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp .build/release/ClaudeUsageBar "$app/Contents/MacOS/"
 strip -x "$app/Contents/MacOS/ClaudeUsageBar"
+# swift build records the deployment target as SDK, and macOS then draws the old window style with square corners.
+vtool -set-build-version macos 14.0 "$(xcrun --show-sdk-version)" -replace -output "$app/Contents/MacOS/ClaudeUsageBar" "$app/Contents/MacOS/ClaudeUsageBar"
 cp statusline.sh LICENSE "$app/Contents/Resources/"
 xcrun actool Icon/AppIcon.icon --compile "$app/Contents/Resources" --platform macosx --minimum-deployment-target 14.0 \
   --app-icon AppIcon --output-partial-info-plist .build/icon.plist --output-format human-readable-text --errors --warnings
