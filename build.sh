@@ -11,8 +11,9 @@ strip -x "$app/Contents/MacOS/ClaudeUsageBar"
 # swift build records the deployment target as SDK, and macOS then draws the old window style with square corners.
 vtool -set-build-version macos 14.0 "$(xcrun --show-sdk-version)" -replace -output "$app/Contents/MacOS/ClaudeUsageBar" "$app/Contents/MacOS/ClaudeUsageBar"
 cp statusline.sh LICENSE "$app/Contents/Resources/"
-xcrun actool Icon/AppIcon.icon --compile "$app/Contents/Resources" --platform macosx --minimum-deployment-target 14.0 \
-  --app-icon AppIcon --output-partial-info-plist .build/icon.plist --output-format human-readable-text --errors --warnings
+# Full paths: actool runs in a background service that can still be in the folder of another build.
+xcrun actool "$PWD/Icon/AppIcon.icon" --compile "$PWD/$app/Contents/Resources" --platform macosx --minimum-deployment-target 14.0 \
+  --app-icon AppIcon --output-partial-info-plist "$PWD/.build/icon.plist" --output-format human-readable-text --errors --warnings
 test -f "$app/Contents/Resources/Assets.car" # actool can write nothing and still exit 0
 cat > "$app/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
