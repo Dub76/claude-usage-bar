@@ -44,6 +44,16 @@ private func makeFolder() throws -> URL {
     #expect(await log.refresh(now: now).today.output == 11)
 }
 
+@Test(arguments: [1, 40, 250, 1000]) func readsLongFilesInParts(partSize: Int) async throws {
+    let root = try makeFolder(), file = root.appending(path: "project/s.jsonl")
+    let text = (0..<20).map { line("\($0)", "2026-12-23T10:00:00.000Z", output: 1, cwd: "/Users/x/" + String(repeating: "a", count: $0 * 20)) }.joined()
+    try Data((text + "{\"unfinished").utf8).write(to: file)
+    let log = UsageLog(root: root, calendar: berlin, partSize: partSize)
+    #expect(await log.refresh(now: now).today.output == 20)
+    try Data((text + line("last", "2026-12-23T10:00:00.000Z", output: 1)).utf8).write(to: file)
+    #expect(await log.refresh(now: now).today.output == 21)
+}
+
 @Test func missingFolderIsEmpty() async {
     let summary = await UsageLog(root: URL(filePath: "/does/not/exist")).refresh(now: now)
     #expect(summary.days.count == 7 && summary.today == Tokens())

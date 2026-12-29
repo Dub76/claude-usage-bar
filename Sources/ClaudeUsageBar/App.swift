@@ -16,34 +16,69 @@ struct ClaudeUsageBarApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            PanelView(limits: model.limits, usage: model.usage, now: model.now)
-                .onAppear { Task { await model.refresh() } }
+            LivePanel(model: model)
         } label: {
-            MenuBarLabel(percent: model.limits?.highestPercent(at: model.now), today: model.usage.today.output)
+            LiveLabel(model: model)
         }
         .menuBarExtraStyle(.window)
     }
 }
 
+// Views of their own, so that new values do not rebuild the whole menu bar item.
+private struct LivePanel: View {
+    let model: UsageModel
+
+    var body: some View {
+        PanelView(limits: model.limits, usage: model.usage, now: model.now)
+            .onAppear { model.isPanelOpen = true }
+            .onDisappear { model.isPanelOpen = false }
+    }
+}
+
+private struct LiveLabel: View {
+    let model: UsageModel
+    var body: some View { MenuBarLabel(percent: model.percent, today: model.today) }
+}
+
 @MainActor @Observable
 final class UsageModel {
+    // For the menu bar. Only set when they change, because drawing there costs more than reading the values.
+    private(set) var percent: Double?
+    /// Output tokens, only shown without limits.
+    private(set) var today = 0
+    // For the panel. Only kept up to date while it is open, because macOS keeps the closed panel and would draw it again.
     private(set) var limits: Limits?
     private(set) var usage = UsageSummary()
     private(set) var now = Date()
+    @ObservationIgnored var isPanelOpen = false {
+        didSet {
+            guard isPanelOpen else { return }
+            (limits, now) = (Limits.load(), Date()) // at once, reading the logs takes a moment
+            Task { await refresh() }
+        }
+    }
     @ObservationIgnored private let log = UsageLog(root: URL.homeDirectory.appending(path: ".claude/projects"))
 
     init() {
         Task {
+            await refresh()
+            // Reads the logs of the last week once, so that the panel opens with values.
+            usage = await log.refresh()
             while true {
+                try? await Task.sleep(for: .seconds(30), tolerance: .seconds(5))
                 await refresh()
-                try? await Task.sleep(for: .seconds(30))
             }
         }
     }
 
-    func refresh() async {
-        let summary = await log.refresh()
-        (usage, limits, now) = (summary, Limits.load(), Date())
+    private func refresh() async {
+        let newLimits = Limits.load(), newPercent = newLimits?.highestPercent(at: Date())?.rounded()
+        if isPanelOpen || newPercent == nil {
+            let summary = await log.refresh()
+            if newPercent == nil, today != summary.today.output { today = summary.today.output }
+            if isPanelOpen { (usage, limits, now) = (summary, newLimits, Date()) }
+        }
+        if percent != newPercent { percent = newPercent }
     }
 }
 

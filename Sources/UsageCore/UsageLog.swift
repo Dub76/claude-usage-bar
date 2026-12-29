@@ -58,11 +58,13 @@ public actor UsageLog {
 
     private let root: URL
     private let calendar: Calendar
+    private let partSize: Int
     private var offsets: [String: UInt64] = [:]
     private var records: [String: Record] = [:]
 
-    public init(root: URL, calendar: Calendar = .current) {
+    public init(root: URL, calendar: Calendar = .current, partSize: Int = 4 << 20) {
         self.root = root
+        self.partSize = partSize
         self.calendar = calendar
     }
 
@@ -77,7 +79,8 @@ public actor UsageLog {
         while let url = files?.nextObject() as? URL {
             guard url.pathExtension == "jsonl", let values = try? url.resourceValues(forKeys: Set(keys)),
                   let modified = values.contentModificationDate, modified >= start, let size = values.fileSize else { continue }
-            read(url, size: UInt64(size), since: start)
+            // In parts, because all files together can be hundreds of megabytes. Each part is freed before the next one.
+            while autoreleasepool(invoking: { readPart(of: url, size: UInt64(size), since: start) }) {}
         }
 
         var perDay: [Date: Tokens] = [:], perProject: [String: Int] = [:]
@@ -92,15 +95,19 @@ public actor UsageLog {
         )
     }
 
-    private func read(_ url: URL, size: UInt64, since start: Date) {
+    /// Returns true if there is more to read.
+    private func readPart(of url: URL, size: UInt64, since start: Date) -> Bool {
         var offset = offsets[url.path] ?? 0
         if size < offset { offset = 0 } // replaced by a shorter file
-        guard size > offset, let file = try? FileHandle(forReadingFrom: url) else { return }
+        guard size > offset, let file = try? FileHandle(forReadingFrom: url) else { return false }
         defer { try? file.close() }
-        guard (try? file.seek(toOffset: offset)) != nil, let data = try? file.readToEnd(),
-              let end = data.lastIndex(of: UInt8(ascii: "\n")) else { return }
+        guard (try? file.seek(toOffset: offset)) != nil, var data = try? file.read(upToCount: partSize) else { return false }
+        // A single line can be longer than a part.
+        if data.count == partSize, !data.contains(UInt8(ascii: "\n")), let rest = try? file.readToEnd() { data += rest }
+        guard let end = data.lastIndex(of: UInt8(ascii: "\n")) else { return false }
         // A line that is still being written is read next time.
-        offsets[url.path] = offset + UInt64(end - data.startIndex + 1)
+        let next = offset + UInt64(end - data.startIndex + 1)
+        offsets[url.path] = next
 
         let marker = Data("\"usage\"".utf8), decoder = JSONDecoder()
         for line in data[...end].split(separator: UInt8(ascii: "\n")) where line.range(of: marker) != nil {
@@ -115,6 +122,8 @@ public actor UsageLog {
                                cacheRead: plausible(usage.cache_read_input_tokens), cacheWrite: plausible(usage.cache_creation_input_tokens))
             )
         }
+        // The file can grow while it is read. What is beyond `size` waits for the next refresh.
+        return data.count >= partSize && next < size
     }
 
     /// Keeps a damaged log from overflowing the sums, which would end the app.
