@@ -9,6 +9,9 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp .build/release/ClaudeUsageBar "$app/Contents/MacOS/"
 strip -x "$app/Contents/MacOS/ClaudeUsageBar"
 cp statusline.sh LICENSE "$app/Contents/Resources/"
+xcrun actool Icon/AppIcon.icon --compile "$app/Contents/Resources" --platform macosx --minimum-deployment-target 14.0 \
+  --app-icon AppIcon --output-partial-info-plist .build/icon.plist --output-format human-readable-text --errors --warnings
+test -f "$app/Contents/Resources/Assets.car" # actool can write nothing and still exit 0
 cat > "$app/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -16,6 +19,8 @@ cat > "$app/Contents/Info.plist" <<P
   <key>CFBundleIdentifier</key><string>io.github.dub76.claude-usage-bar</string>
   <key>CFBundleName</key><string>Claude Usage Bar</string>
   <key>CFBundleExecutable</key><string>ClaudeUsageBar</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleIconName</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>2</string>
