@@ -4,7 +4,7 @@
 
 # Claude Usage Bar
 
-**Claude-Limits und Tokenverbrauch immer im Blick, direkt in der Menüleiste von macOS.**
+**Claude-Limits und Tokenverbrauch in der Menüleiste von macOS.**
 
 [![Release](https://img.shields.io/github/v/release/Dub76/claude-usage-bar?color=22ad5c)](https://github.com/Dub76/claude-usage-bar/releases/latest)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-22ad5c)
@@ -21,7 +21,7 @@
 
 </div>
 
-## Was die App zeigt
+## Funktionen
 
 - **Menüleiste:** Ring mit dem Limit, das am nächsten am Ende ist. Grün unter 60 %, orange unter 85 %, darüber rot. Ohne Limit-Werte stehen dort die Ausgabe-Tokens von heute.
 - **Fenster:** beide Limits (5 Stunden, 7 Tage), Tokens von heute, Verlauf über 7 Tage und die drei Projekte mit den meisten Ausgabe-Tokens. Unten lässt sich der Start bei der Anmeldung einschalten.
@@ -45,7 +45,7 @@ Läuft auf Macs mit Apple Silicon ab macOS 14. Die Limits brauchen `/usr/bin/jq`
 
 Die Limits gibt Claude Code nur bei Pro, Max und Ultra weiter. Die Token-Anzeige funktioniert auch ohne Schritt 3.
 
-## Woher die Zahlen kommen
+## Datenquellen
 
 - **Tokens:** Protokolle von Claude Code in `~/.claude/projects`. Chats im Browser, in der Claude-App und auf dem iPhone fehlen darin.
 - **Limits:** `statusline.sh` ist in `~/.claude/settings.json` als `statusLine` eingetragen und speichert die Werte in `~/Library/Application Support/ClaudeUsageBar/limits.json`. Sie erneuern sich nur, solange Claude Code läuft. Wird die App oder das Skript verschoben, muss der Pfad in `settings.json` angepasst werden.
